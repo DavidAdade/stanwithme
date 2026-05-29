@@ -18,6 +18,7 @@ export default function Layout() {
           <Link to="/">Posts</Link>
           <Link to="/calendar">Calendar</Link>
           <Link to="/posts/new">New Post</Link>
+          <Link to="/series/new">New Series</Link>
           {user && (
             <button type="button" className="btn-link" onClick={handleLogout}>
               Log out

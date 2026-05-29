@@ -25,6 +25,8 @@ class PostUpdate(BaseModel):
 class PostResponse(PostBase):
     id: int
     owner_id: int
+    series_id: Optional[int] = None
+    series_index: Optional[int] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

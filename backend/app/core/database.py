@@ -1,10 +1,7 @@
-from dataclasses import asdict
-from platform import java_ver
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
 from .config import settings
 
-# SQLite with aiosqlite for async
 engine = create_async_engine(
     settings.database_url,
     echo=settings.debug,

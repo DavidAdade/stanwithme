@@ -18,11 +18,30 @@ export async function api(endpoint, options = {}) {
     throw new Error("Unauthorized");
   }
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    const msg = Array.isArray(err.detail)
-      ? err.detail.map((e) => e.msg || e.message).join(", ")
-      : err.detail;
-    throw new Error(msg || JSON.stringify(err));
+    // FastAPI errors arrive as `{ detail: ... }` where `detail` is one of:
+    //   string    → unauthenticated / not-found / generic abort
+    //   object    → app-level structured failure with at least `.message`
+    //   array     → request validation errors (one entry per failed field)
+    const payload = await res.json().catch(() => null);
+    const detail = payload?.detail;
+
+    let humanMessage;
+    if (typeof detail === "string" && detail.length > 0) {
+      humanMessage = detail;
+    } else if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+      humanMessage = detail.message ?? `Request failed (${res.status})`;
+    } else if (Array.isArray(detail)) {
+      humanMessage = detail
+        .map((entry) => entry?.msg ?? entry?.message ?? "validation error")
+        .join("; ");
+    } else {
+      humanMessage = res.statusText || `Request failed (${res.status})`;
+    }
+
+    const failure = new Error(humanMessage);
+    failure.status = res.status;
+    failure.detail = detail;
+    throw failure;
   }
   if (res.status === 204) return;
   return res.json();
@@ -52,4 +71,11 @@ export const postsApi = {
   update: (id, data) =>
     api(`/posts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   delete: (id) => api(`/posts/${id}`, { method: "DELETE" }),
+};
+
+export const seriesApi = {
+  list: () => api("/series"),
+  create: (data) =>
+    api("/series", { method: "POST", body: JSON.stringify(data) }),
+  delete: (id) => api(`/series/${id}`, { method: "DELETE" }),
 };
